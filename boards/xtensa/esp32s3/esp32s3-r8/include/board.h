@@ -39,4 +39,37 @@
 #  define BOARD_CLOCK_FREQUENCY 80000000
 #endif
 
+/* LED definitions **********************************************************/
+
+/* Define how many LEDs this board has (needed by userleds) */
+
+#define BOARD_NLEDS             1
+
+/* GPIO pins used by the GPIO Subsystem */
+
+#define BOARD_NGPIOOUT    1 /* Amount of GPIO Output pins */
+#define BOARD_NGPIOIN     0
+#define BOARD_NGPIOINT    1
+
+/* Oneshot timer resolution *************************************************/
+
+#define ONESHOT_RESOLUTION_US 1
+
+/* Audio codec definitions **************************************************/
+
+#ifdef CONFIG_AUDIO_ES8311
+#  define ES8311_I2C_FREQ       100000
+#  define ES8311_I2C_ADDR       0x18
+#  define ES8311_I2C_PORT       0
+#  define ES8311_I2S_PORT       0
+#  define ES8311_PA_CTRL        46
+#endif
+
+#ifdef CONFIG_AUDIO_ES7210
+#  define ES7210_I2C_FREQ       100000
+#  define ES7210_I2C_ADDR       0x43
+#  define ES7210_I2C_PORT       0
+#  define ES7210_I2S_PORT       0
+#endif
+
 #endif /* __BOARDS_XTENSA_ESP32S3_ESP32S3_R8_INCLUDE_BOARD_H */
