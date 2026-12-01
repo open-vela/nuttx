@@ -120,6 +120,14 @@ extern void ls2k0300_dma_flush(FAR void *addr, size_t len);
 
 #define LS2K0300_SDIO_DTIM_VALUE  0x00ffffff
 
+/* Pattern written to SDI_PRE to find out whether the controller exists.
+ * The register is R/W and reads back what was written on real hardware;
+ * an absent peripheral (for example QEMU's zero-returning MMIO dummy)
+ * reads zero.
+ */
+
+#define LS2K0300_SDIO_PROBE_PATTERN 0x5a
+
 /****************************************************************************
  * Private Types
  ****************************************************************************/
@@ -1147,6 +1155,21 @@ FAR struct sdio_dev_s *ls2k0300_sdio_initialize(void)
   priv->widebus   = false;
   priv->blocksize = 512;
   priv->nblocks   = 1;
+
+  /* Probe the controller: its registers must read back what was written.
+   * When the peripheral is not accessible (for example QEMU's 2K0300
+   * machine maps this window as a zero-returning dummy), probing for a
+   * card would only burn the command timeouts, so skip it.
+   */
+
+  ls2k0300_sdio_putreg(priv, LS2K0300_SDIO_PRE,
+                       LS2K0300_SDIO_PROBE_PATTERN);
+  if (ls2k0300_sdio_getreg(priv, LS2K0300_SDIO_PRE) !=
+      LS2K0300_SDIO_PROBE_PATTERN)
+    {
+      mcinfo("SDIO controller not present, skipping card probe\n");
+      return NULL;
+    }
 
   finfo("SDIO at %p (phys 0x%08" PRIx32 ") clk=%" PRIu32 "Hz\n",
         (FAR void *)priv->base, priv->physbase, priv->clkfreq);

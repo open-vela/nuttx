@@ -768,7 +768,7 @@ int ls2k0300_bringup(void)
       FAR struct sdio_dev_s *sdio = ls2k0300_sdio_initialize();
       if (sdio == NULL)
         {
-          serr("ERROR: ls2k0300_sdio_initialize failed\n");
+          _warn("bringup: SDIO controller not available\n");
         }
       else
         {
