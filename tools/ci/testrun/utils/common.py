@@ -46,6 +46,11 @@ def enhanced_read_nonblocking(self, size=1, timeout=None):
 
 pexpect.spawnbase.SpawnBase.read_nonblocking = enhanced_read_nonblocking
 
+# minicom prints its version in the startup banner.  Match the version number
+# so that localized banners work and "minicom: cannot open ..." does not.
+
+MINICOM_BANNER_RE = r"minicom\s+\d"
+
 
 class StatusCodeEnum(Enum):
     NORMAL = (0, "Normal")
@@ -76,11 +81,6 @@ class connectNuttx(object):
         ci,
         method,
         target,
-        enable_gdb=False,
-        enable_timestamp=False,
-        device_id=None,
-        toolchain="",
-        code_root_path="",
     ):
         self.board = board
         self.path = vela_path
@@ -93,11 +93,6 @@ class connectNuttx(object):
         self.core = core
         self.method = method
         self.target = target
-        self.enable_gdb = enable_gdb
-        self.enable_timestamp = enable_timestamp
-        self.device_id = device_id
-        self.toolchain = toolchain
-        self.code_root_path = code_root_path
         self.enter = "\r"
         self.debug_flag = 0
         self.format_str_len = 105
@@ -324,12 +319,32 @@ class connectNuttx(object):
             self.sendControlCmd("a", self.PROMPT)
             self.process.sendline("x")
         if self.target in ["target", "module"]:
-            if getattr(self, "method", "") == "minicom":
-                self.sendControlCmd("a")
+            if (
+                getattr(self, "method", "") == "minicom"
+                and getattr(self, "process", None) is not None
+                and self.process.isalive()
+            ):
+                # Leave minicom: Ctrl-A, "x" and confirm with an empty line
+                self.process.sendcontrol("a")
+                time.sleep(0.2)
                 self.process.sendline("x")
+                time.sleep(0.2)
+                self.process.sendline("")
+                try:
+                    self.process.expect(pexpect.EOF, timeout=5)
+                except (pexpect.TIMEOUT, pexpect.EOF):
+                    pass
             elif hasattr(self, "ser"):
-                self.ser.close()
-            if hasattr(self, "process") and self.process.isalive():
+                try:
+                    self.ser.close()
+                finally:
+                    if hasattr(self, "logFile") and not self.logFile.closed:
+                        self.logFile.close()
+            if (
+                getattr(self, "method", "") == "minicom"
+                and hasattr(self, "process")
+                and self.process.isalive()
+            ):
                 self.process.close(force=True)
 
 
@@ -340,7 +355,7 @@ class start:
             r"sudo minicom -D {} -b {} -o -C {}".format(dev, rate, self.log),
             maxread=200000,
         )
-        self.process.expect("minicom")
+        self.process.expect(MINICOM_BANNER_RE)
         self.switch_to_original_core()
 
     def startSerial(self, dev, board, log_path, core, rate):
