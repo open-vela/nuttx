@@ -108,16 +108,9 @@ uint8_t esp32s3_spi3_status(struct spi_dev_s *dev, uint32_t devid)
 
 int esp32s3_spi3_cmddata(struct spi_dev_s *dev, uint32_t devid, bool cmd)
 {
-  if (devid == SPIDEV_DISPLAY(0))
-    {
-      /*  This is the Data/Command control pad which determines whether the
-       *  data bits are data or a command.
-       */
-
-      esp32s3_gpiowrite(CONFIG_ESP32S3_SPI3_MISOPIN, !cmd);
-
-      return OK;
-    }
+  /* The R8 only connects its ST7789 panel to SPI2 and has no data/command
+   * GPIO dedicated to SPI3, so never drive a SPI3 pin as one.
+   */
 
   spiinfo("devid: %" PRIu32 " CMD: %s\n", devid, cmd ? "command" :
           "data");
