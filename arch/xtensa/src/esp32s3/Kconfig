@@ -285,7 +285,6 @@ config ESP32S3_FLASH_16M
 config ESP32S3_FLASH_32M
 	bool
 	default n
-	select ESP32S3_SPI_FLASH_USE_32BIT_ADDRESS
 
 config ESP32S3_ESPTOOLPY_NO_STUB
 	bool "Disable download stub"
@@ -1978,6 +1977,7 @@ config ESP32S3_FLASH_MODE_QOUT
 
 config ESP32S3_FLASH_MODE_OCT
 	bool "Octal"
+	select ESP32S3_SPI_FLASH_USE_32BIT_ADDRESS if ESP32S3_FLASH_32M
 
 endchoice # ESP32S3_FLASH_MODE
 
@@ -2031,12 +2031,20 @@ config ESP32S3_SPI_FLASH_DONT_USE_ROM_CODE
 config ESP32S3_SPI_FLASH_USE_32BIT_ADDRESS
 	bool "SPI flash uses 32-bit address"
 	default n
+	depends on ESP32S3_FLASH_MODE_OCT
 	select ESP32S3_SPI_FLASH_DONT_USE_ROM_CODE
 	---help---
 		SPI flash driver in ROM only support 24-bit address access,
 		if select the option, it will force to use source code instead
 		of functions in ROM, so that SPI flash driver can access full
 		32-bit address.
+
+		The boot loader cache can only be switched to 32-bit
+		addressing on the octal (OPI) interface, hence this option
+		requires CONFIG_ESP32S3_FLASH_MODE_OCT.  It is still enabled
+		implicitly for 32 MB octal flash.  Enabling it on quad flash
+		makes the boot loader configure the cache for octal mode and
+		the image no longer loads.
 
 choice ESP32S3_FLASH_SIZE
 	prompt "ESP32S3 Custom Module Flash Size"
@@ -2058,7 +2066,6 @@ choice ESP32S3_FLASH_SIZE
 	config ESP32S3CUSTOM_FLASH_32M
 		bool "ESP32S3 Flash 32MB"
 		select ESP32S3_FLASH_32M
-		select ESP32S3_SPI_FLASH_USE_32BIT_ADDRESS
 endchoice # ESP32S3_FLASH_SIZE
 
 config ESP32S3_HAVE_OTA_PARTITION
