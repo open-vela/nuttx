@@ -63,15 +63,6 @@ config ESP32S3_R8_LCD
 	---help---
 		Enable the ESP32-S3-R8 ST7789V LCD.
 
-config ESP32S3_R8_TOUCHSCREEN
-	bool "Enable ESP32-S3-R8 touchscreen"
-	default n
-	select ESP32S3_I2C0
-	select INPUT
-	select INPUT_FT5X06
-	---help---
-		Enable the board FT5X06 touchscreen on I2C0.
-
 config ESP32S3_R8_AUDIO
 	bool "Enable ESP32-S3-R8 audio"
 	default n
