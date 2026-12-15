@@ -100,6 +100,18 @@ int board_spiflash_init(void);
 #endif
 
 /****************************************************************************
+ * Name: board_i2c_init
+ *
+ * Description:
+ *   Configure the I2C peripheral interfaces.
+ *
+ ****************************************************************************/
+
+#ifdef CONFIG_I2C_DRIVER
+int board_i2c_init(void);
+#endif
+
+/****************************************************************************
  * Name: board_lcd_initialize
  *
  * Description:

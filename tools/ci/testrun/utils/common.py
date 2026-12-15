@@ -46,6 +46,11 @@ def enhanced_read_nonblocking(self, size=1, timeout=None):
 
 pexpect.spawnbase.SpawnBase.read_nonblocking = enhanced_read_nonblocking
 
+# minicom prints its version in the startup banner.  Match the version number
+# so that localized banners work and "minicom: cannot open ..." does not.
+
+MINICOM_BANNER_RE = r"minicom\s+\d"
+
 
 class StatusCodeEnum(Enum):
     NORMAL = (0, "Normal")
@@ -98,6 +103,8 @@ class connectNuttx(object):
         self.rate = getConfigValue(
             self.path, self.board, core=self.core, flag="UART0_BAUD"
         )
+        if not self.rate:
+            self.rate = "115200"
 
         if not os.path.exists(self.log_path):
             os.makedirs(self.log_path)
@@ -311,6 +318,34 @@ class connectNuttx(object):
         if self.target == "qemu":
             self.sendControlCmd("a", self.PROMPT)
             self.process.sendline("x")
+        if self.target in ["target", "module"]:
+            if (
+                getattr(self, "method", "") == "minicom"
+                and getattr(self, "process", None) is not None
+                and self.process.isalive()
+            ):
+                # Leave minicom: Ctrl-A, "x" and confirm with an empty line
+                self.process.sendcontrol("a")
+                time.sleep(0.2)
+                self.process.sendline("x")
+                time.sleep(0.2)
+                self.process.sendline("")
+                try:
+                    self.process.expect(pexpect.EOF, timeout=5)
+                except (pexpect.TIMEOUT, pexpect.EOF):
+                    pass
+            elif hasattr(self, "ser"):
+                try:
+                    self.ser.close()
+                finally:
+                    if hasattr(self, "logFile") and not self.logFile.closed:
+                        self.logFile.close()
+            if (
+                getattr(self, "method", "") == "minicom"
+                and hasattr(self, "process")
+                and self.process.isalive()
+            ):
+                self.process.close(force=True)
 
 
 class start:
@@ -320,7 +355,7 @@ class start:
             r"sudo minicom -D {} -b {} -o -C {}".format(dev, rate, self.log),
             maxread=200000,
         )
-        self.process.expect("Welcome to minicom")
+        self.process.expect(MINICOM_BANNER_RE)
         self.switch_to_original_core()
 
     def startSerial(self, dev, board, log_path, core, rate):
@@ -418,7 +453,6 @@ def findFile(path, flag, board, core=None, match=True):
                 fList.append(os.path.join(root, name))
     if len(fList) != 1:
         fList = [x for x in fList if board in x and core + "/" in x]
-    print(fList)
     return fList
 
 
@@ -426,17 +460,13 @@ def findFile(path, flag, board, core=None, match=True):
 def getConfigValue(path, board, core, flag):
     value = ""
     l1 = findFile(path, ".config", board, core=core)
-    with open(l1[0], "r+") as f:
+    with open(l1[0], "r") as f:
         lines = f.readlines()
-    f.close()
-    print(lines)
-    print(flag)
     for line in lines:
         if flag + "=" in line:
-            value = line.split("=")[1]
-        if '"' in value:
-            value = value.strip('"').strip()
-    print(value)
+            value = line.split("=", 1)[1].strip()
+            if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+                value = value[1:-1]
     return value
 
 
